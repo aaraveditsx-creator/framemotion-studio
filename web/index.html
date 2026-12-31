@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1017">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FrameMotion">
+  <link rel="icon" href="data:,">
+  <title>FrameMotion — Mobile Motion Studio</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0b1017;
+      color: #f5f7f8;
+      --panel: #141c25;
+      --raised: #1b2631;
+      --muted: #8997a5;
+      --accent: #f2a46f;
+      --mint: #73d1c0;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: #0b1017; }
+    body { margin: 0; min-height: 100dvh; background: radial-gradient(ellipse at 50% -20%, #263845 0, #0b1017 50%); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { width: min(100%, 620px); min-height: 100dvh; margin: auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+
+    .topbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 11px 15px; background: rgb(11 16 23 / 92%); border-bottom: 1px solid rgb(255 255 255 / 6%); backdrop-filter: blur(18px); }
+    .mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; color: #111820; background: var(--accent); font-size: 17px; font-weight: 900; }
+    .brand { min-width: 0; flex: 1; }
+    .brand-name { font-size: 11px; font-weight: 900; letter-spacing: .14em; }
+    .brand-tag { margin-top: 3px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .17em; }
+    .top-button { width: 38px; height: 38px; border: 0; border-radius: 11px; background: var(--raised); font-size: 18px; font-weight: 700; }
+    .top-button.export { color: #10161c; background: var(--accent); font-size: 15px; }
+    .add-menu { position: absolute; z-index: 8; top: 57px; right: 63px; display: grid; gap: 4px; min-width: 150px; padding: 6px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 12px; background: #1b2631; box-shadow: 0 12px 30px rgb(0 0 0 / 45%); }
+    .add-menu[hidden] { display: none; }
+    .add-menu button { border: 0; border-radius: 7px; padding: 10px; background: transparent; color: white; font-size: 11px; text-align: left; }
+    .add-menu button:active { background: #293a47; }
+
+    main { display: grid; gap: 12px; padding: 12px 14px 26px; }
+    .panel { padding: 12px; border: 1px solid rgb(255 255 255 / 5%); border-radius: 16px; background: linear-gradient(145deg, #17212b, #121922); box-shadow: 0 12px 30px rgb(0 0 0 / 16%); }
+    .panel-head { display: flex; align-items: center; gap: 7px; min-height: 21px; }
+    .panel-title { color: #f5f7f8; font-size: 9px; font-weight: 900; letter-spacing: .14em; }
+    .panel-detail { color: var(--muted); font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+    .spacer { flex: 1; }
+    .preview-area { display: grid; place-items: center; height: min(39vh, 345px); min-height: 280px; margin-top: 8px; overflow: hidden; border-radius: 13px; background: radial-gradient(ellipse at 50% 30%, #243342, #121a22 68%); }
+    .stage { position: relative; height: min(35vh, 310px); aspect-ratio: 9 / 16; overflow: hidden; border: 1px solid rgb(255 255 255 / 16%); border-radius: 8px; isolation: isolate; background: linear-gradient(145deg, #182734, #080d13 61%, #241914); box-shadow: 0 15px 32px rgb(0 0 0 / 55%); }
+    .stage::before { content: ""; position: absolute; z-index: -1; width: 130px; height: 130px; top: 13%; right: -15%; border-radius: 50%; background: rgb(242 164 111 / 22%); filter: blur(35px); }
+    .stage::after { content: ""; position: absolute; z-index: 3; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(255 255 255 / 3%), transparent 25%, transparent 70%, rgb(0 0 0 / 22%)); }
+    .stage-grid { position: absolute; inset: 0; opacity: .14; background-image: linear-gradient(rgb(255 255 255 / 12%) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 12%) 1px, transparent 1px); background-size: 25% 25%; mask-image: linear-gradient(transparent, black 18%, black 82%, transparent); }
+    .stage-meta { position: absolute; z-index: 4; right: 10px; left: 10px; display: flex; align-items: center; justify-content: space-between; color: rgb(255 255 255 / 55%); font-size: 7px; font-weight: 900; letter-spacing: .12em; pointer-events: none; }
+    .stage-meta.top { top: 10px; }
+    .stage-meta.bottom { bottom: 10px; }
+    .live-dot { display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 9px var(--accent); }
+    .layer-plane { position: absolute; inset: 0; }
+    .layer-item { position: absolute; display: grid; place-items: center; transform-origin: center; text-align: center; white-space: pre-line; user-select: none; touch-action: manipulation; }
+    .layer-item.text { max-width: 90%; color: var(--layer-color); font-size: 12px; font-weight: 950; line-height: .96; letter-spacing: .12em; text-shadow: 0 0 var(--glow, 12px) color-mix(in srgb, var(--layer-color), transparent 55%); }
+    .layer-item.title { font-size: clamp(24px, 8vw, 36px); letter-spacing: .08em; }
+    .layer-item.subtitle { font-size: 8px; letter-spacing: .2em; }
+    .layer-item.shape { width: 82px; height: 82px; border: 1px solid rgb(255 255 255 / 55%); border-radius: 25px; background: color-mix(in srgb, var(--layer-color), transparent 12%); box-shadow: 0 0 var(--glow, 25px) color-mix(in srgb, var(--layer-color), transparent 30%), inset 0 0 15px rgb(255 255 255 / 13%); }
+    .layer-item.selected { outline: 1px dashed var(--mint); outline-offset: 7px; }
+    .preview-caption { margin: 7px 2px 0; color: var(--muted); font-size: 8px; letter-spacing: .06em; text-align: center; }
+
+    .transport { display: flex; align-items: center; gap: 8px; }
+    .time-readout { color: var(--accent); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .play-button { width: 29px; height: 29px; border: 0; border-radius: 50%; color: #10161c; background: var(--accent); font-size: 11px; }
+    .ruler { display: flex; justify-content: space-between; padding: 6px 2px 0 90px; color: var(--muted); font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    input[type="range"] { width: 100%; height: 18px; margin: 1px 0 5px; accent-color: var(--accent); }
+    .tracks { display: grid; gap: 5px; }
+    .track-row { display: grid; grid-template-columns: 84px minmax(0, 1fr) 24px; align-items: center; gap: 6px; min-height: 27px; }
+    .track-name { overflow: hidden; border: 0; padding: 0; background: none; color: var(--muted); font-size: 8px; font-weight: 850; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+    .track-name.selected { color: white; }
+    .track-name .swatch { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 2px; vertical-align: 0; }
+    .track { position: relative; height: 25px; overflow: hidden; border-radius: 5px; background: #1b2631; }
+    .track.selected { background: #293a47; }
+    .track-grid { position: absolute; inset: 4px 0; display: flex; justify-content: space-between; pointer-events: none; }
+    .track-grid i { width: 1px; background: rgb(255 255 255 / 9%); }
+    .track-fill { position: absolute; left: 0; top: 11px; height: 3px; border-radius: 3px; background: var(--track-color); opacity: .4; pointer-events: none; }
+    .key-dot { position: absolute; top: 50%; width: 8px; height: 8px; padding: 0; border: 0; background: var(--track-color); transform: translate(-50%, -50%) rotate(45deg); }
+    .eye-button { width: 24px; height: 26px; border: 0; background: none; color: var(--muted); font-size: 12px; }
+
+    .inspector-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .selected-name { color: white; font-size: 12px; font-weight: 800; }
+    .key-count { color: var(--muted); font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .key-toggle { margin-left: auto; border: 0; border-radius: 999px; padding: 8px 10px; background: var(--raised); color: var(--accent); font-size: 8px; font-weight: 900; letter-spacing: .08em; }
+    .text-input { width: 100%; margin: 0 0 10px; border: 1px solid rgb(255 255 255 / 8%); border-radius: 8px; padding: 10px; outline: none; background: var(--raised); color: white; font-size: 12px; }
+    .swatches { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; }
+    .color-button { width: 17px; height: 17px; border: 1px solid rgb(255 255 255 / 60%); border-radius: 50%; }
+    .property-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) 38px; align-items: center; gap: 8px; min-height: 28px; }
+    .property-label { color: var(--muted); font-size: 8px; font-weight: 850; letter-spacing: .06em; }
+    .property-value { color: white; font: 9px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: right; }
+    .property-row input { margin: 0; accent-color: var(--mint); }
+    .empty { color: var(--muted); font-size: 11px; }
+    .foot { padding: 0 16px 15px; color: #637280; font-size: 8px; text-align: center; letter-spacing: .05em; }
+    .toast { position: fixed; z-index: 8; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); max-width: calc(100% - 32px); padding: 10px 14px; border: 1px solid rgb(255 255 255 / 10%); border-radius: 10px; background: #1b2631; color: white; font-size: 11px; opacity: 0; transform: translate(-50%, 8px); transition: .2s ease; pointer-events: none; }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    .project-panel { display: none; }
+    .bin-label { margin: 18px 0 7px; color: var(--muted); font-size: 8px; font-weight: 900; letter-spacing: .14em; }
+    .project-card { padding: 10px; border: 1px solid rgb(255 255 255 / 7%); border-radius: 9px; background: #101720; }
+    .project-card strong { display: block; font-size: 10px; letter-spacing: .08em; }
+    .project-card span { display: block; margin-top: 5px; color: var(--muted); font: 8px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .bin-layer { display: flex; align-items: center; gap: 7px; width: 100%; margin-top: 3px; border: 0; border-radius: 6px; padding: 8px 7px; background: transparent; color: #d7dfe4; font-size: 9px; text-align: left; }
+    .bin-layer.active { background: #263642; color: white; }
+    .bin-layer i { width: 7px; height: 7px; border-radius: 2px; }
+    .quick-add { display: flex; gap: 6px; margin-top: 12px; }
+    .quick-add button { flex: 1; border: 1px solid rgb(255 255 255 / 7%); border-radius: 7px; padding: 8px 4px; background: var(--raised); color: #d7dfe4; font-size: 8px; }
+    .control-group { margin: 9px 0 6px; color: var(--muted); font-size: 8px; font-weight: 900; letter-spacing: .14em; }
+
+    @media (min-width: 600px) and (max-width: 899px) {
+      main { padding-top: 18px; }
+      .preview-area { height: 360px; }
+      .stage { height: 320px; }
+    }
+
+    @media (min-width: 900px) {
+      .app { width: 100%; max-width: 1600px; height: 100dvh; overflow: hidden; }
+      .topbar { height: 60px; padding-inline: 20px; }
+      main {
+        height: calc(100dvh - 60px);
+        grid-template-columns: 205px minmax(360px, 1fr) 255px;
+        grid-template-rows: minmax(0, 1fr) 265px;
+        gap: 10px;
+        padding: 10px;
+      }
+      #project-panel { display: block; grid-column: 1; grid-row: 1; overflow: auto; }
+      #preview-panel { grid-column: 2; grid-row: 1; min-height: 0; }
+      #inspector { grid-column: 3; grid-row: 1; overflow: auto; }
+      #timeline-panel { grid-column: 1 / -1; grid-row: 2; overflow: auto; }
+      .preview-area { height: calc(100% - 30px); min-height: 290px; }
+      .stage { height: min(53vh, 570px); }
+      .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="mark">✦</div>
+      <div class="brand">
+        <div class="brand-name">FRAME / MOTION</div>
+        <div class="brand-tag">MOBILE MOTION STUDIO</div>
+      </div>
+      <button class="top-button" id="add-layer" aria-label="Add layer">+</button>
+      <button class="top-button export" id="export-project" aria-label="Export project">↥</button>
+      <div class="add-menu" id="add-menu" hidden>
+        <button data-layer-kind="text">＋ &nbsp;Text layer</button>
+        <button data-layer-kind="shape">◉ &nbsp;Shape layer</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel project-panel" id="project-panel">
+        <div class="panel-head">
+          <div class="panel-title">PROJECT</div>
+          <div class="spacer"></div>
+          <span class="panel-detail">01</span>
+        </div>
+        <div class="bin-label">COMPOSITION</div>
+        <div class="project-card">
+          <strong id="bin-project-title">NIGHT SIGNAL</strong>
+          <span>1080 × 1920 · 30 FPS · 5.0 s</span>
+        </div>
+        <div class="bin-label">LAYER STACK</div>
+        <div id="project-layers"></div>
+        <div class="quick-add">
+          <button type="button" data-quick-add="text">＋ TEXT</button>
+          <button type="button" data-quick-add="shape">＋ SHAPE</button>
+        </div>
+        <div class="bin-label">WORKSPACE</div>
+        <div class="project-card">
+          <strong>FRAME / MOTION</strong>
+          <span>Original mobile editor</span>
+          <span>Project data exports as JSON</span>
+        </div>
+      </section>
+      <section class="panel" id="preview-panel">
+        <div class="panel-head">
+          <div class="panel-title">◉ &nbsp;COMPOSITION</div>
+          <div class="spacer"></div>
+          <div class="panel-detail">9:16 &nbsp;·&nbsp; 30 FPS</div>
+        </div>
+        <div class="preview-area">
+          <div class="stage" id="stage">
+            <div class="stage-grid"></div>
+            <div class="layer-plane" id="layer-plane"></div>
+            <div class="stage-meta top"><span><i class="live-dot"></i>LIVE PREVIEW</span><span>1080 × 1920</span></div>
+            <div class="stage-meta bottom"><span>FRAME 01</span><span>◖ AUDIO</span></div>
+          </div>
+        </div>
+        <p class="preview-caption">TAP A LAYER TO SELECT · SCRUB TO PREVIEW ANIMATION</p>
+      </section>
+
+      <section class="panel" id="timeline-panel">
+        <div class="panel-head">
+          <div class="panel-title">TIMELINE</div>
+          <div class="panel-detail" id="layer-count">· 0 LAYERS</div>
+          <div class="spacer"></div>
+          <span class="time-readout" id="time-readout">0.00 s</span>
+          <button class="play-button" id="play" aria-label="Play preview">▶</button>
+        </div>
+        <div class="ruler"><span>00:00</span><span>00:02.5</span><span>00:05</span></div>
+        <input id="playhead" type="range" min="0" max="5" step="0.033333" value="0" aria-label="Playhead">
+        <div class="tracks" id="tracks"></div>
+      </section>
+
+      <section class="panel" id="inspector"></section>
+    </main>
+    <div class="foot">FRAMEMOTION WEB PREVIEW · EXPORTS EDITABLE PROJECT JSON</div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const duration = 5;
+      const colors = [0xF4EEE5, 0xF2A46F, 0x73D1C0, 0x8B8CF6];
+      const project = {
+        title: "NIGHT SIGNAL",
+        duration,
+        layers: [
+          { id: "shape", name: "Glow shape", kind: "shape", content: "", colorHex: 0xF47D55, visible: true, base: { x: 0, y: .02, scale: 1.2, rotation: 0, opacity: 1, blur: 0, glow: 25 }, keyframes: [] },
+          { id: "title", name: "Title", kind: "text", content: "NIGHT\nSIGNAL", colorHex: 0xF4EEE5, visible: true, base: { x: 0, y: -.08, scale: 1, rotation: -4, opacity: 1, blur: 0, glow: 12 }, keyframes: [
+            { time: 0, value: { x: -.18, y: .16, scale: .78, rotation: -9, opacity: 0, blur: 5, glow: 5 } },
+            { time: 2.5, value: { x: 0, y: -.08, scale: 1, rotation: -4, opacity: 1, blur: 0, glow: 12 } },
+            { time: 5, value: { x: .12, y: -.22, scale: 1.12, rotation: 2, opacity: .8, blur: 0, glow: 18 } }
+          ] },
+          { id: "subtitle", name: "Subtitle", kind: "text", content: "A CITY IN MOTION", colorHex: 0xE2A77B, visible: true, base: { x: 0, y: .27, scale: 1, rotation: 0, opacity: 1, blur: 0, glow: 8 }, keyframes: [] }
+        ]
+      };
+
+      const stage = document.querySelector("#stage");
+      const layerPlane = document.querySelector("#layer-plane");
+      const tracks = document.querySelector("#tracks");
+      const inspector = document.querySelector("#inspector");
+      const playheadInput = document.querySelector("#playhead");
+      const timeReadout = document.querySelector("#time-readout");
+      const toast = document.querySelector("#toast");
+      let selectedId = "title";
+      let playhead = 0;
+      let playing = false;
+      let lastFrame = 0;
+      let toastTimer = 0;
+
+      function hexColor(value) {
+        return `#${value.toString(16).padStart(6, "0")}`;
+      }
+
+      function selectedLayer() {
+        return project.layers.find(layer => layer.id === selectedId);
+      }
+
+      function completeTransform(value) {
+        return {
+          x: value.x ?? 0,
+          y: value.y ?? 0,
+          scale: value.scale ?? 1,
+          rotation: value.rotation ?? 0,
+          opacity: value.opacity ?? 1,
+          blur: value.blur ?? 0,
+          glow: value.glow ?? 12
+        };
+      }
+
+      function transformAt(layer, time) {
+        const keys = [...layer.keyframes].sort((a, b) => a.time - b.time);
+        if (!keys.length) return completeTransform(layer.base);
+        if (time <= keys[0].time) return completeTransform(keys[0].value);
+        if (time >= keys[keys.length - 1].time) return completeTransform(keys[keys.length - 1].value);
+        const upperIndex = keys.findIndex(key => key.time >= time);
+        const lower = keys[upperIndex - 1];
+        const upper = keys[upperIndex];
+        const amount = (time - lower.time) / Math.max(upper.time - lower.time, Number.EPSILON);
+        const from = completeTransform(lower.value);
+        const to = completeTransform(upper.value);
+        return {
+          x: from.x + (to.x - from.x) * amount,
+          y: from.y + (to.y - from.y) * amount,
+          scale: from.scale + (to.scale - from.scale) * amount,
+          rotation: from.rotation + (to.rotation - from.rotation) * amount,
+          opacity: from.opacity + (to.opacity - from.opacity) * amount,
+          blur: from.blur + (to.blur - from.blur) * amount,
+          glow: from.glow + (to.glow - from.glow) * amount
+        };
+      }
+
+      function renderPreview() {
+        layerPlane.replaceChildren();
+        for (const layer of project.layers) {
+          if (!layer.visible) continue;
+          const transform = transformAt(layer, playhead);
+          const element = document.createElement("div");
+          element.className = `layer-item ${layer.kind}${layer.name === "Title" ? " title" : ""}${layer.name === "Subtitle" ? " subtitle" : ""}${selectedId === layer.id ? " selected" : ""}`;
+          element.textContent = layer.kind === "text" ? layer.content : "";
+          element.style.setProperty("--layer-color", hexColor(layer.colorHex));
+          element.style.setProperty("--glow", `${transform.glow}px`);
+          element.style.opacity = String(transform.opacity);
+          element.style.filter = transform.blur > 0 ? `blur(${transform.blur}px)` : "none";
+          element.style.left = `${50 + transform.x * 50}%`;
+          element.style.top = `${50 + transform.y * 50}%`;
+          element.style.transform = `translate(-50%, -50%) rotate(${transform.rotation}deg) scale(${transform.scale})`;
+          element.addEventListener("click", event => {
+            event.stopPropagation();
+            selectedId = layer.id;
+            renderAll();
+          });
+          layerPlane.append(element);
+        }
+      }
+
+      function renderTimeline() {
+        document.querySelector("#layer-count").textContent = `· ${project.layers.length} LAYERS`;
+        document.querySelector("#time-readout").textContent = `${playhead.toFixed(2)} s`;
+        document.querySelector("#bin-project-title").textContent = project.title;
+        playheadInput.value = String(playhead);
+        tracks.replaceChildren();
+        for (const layer of [...project.layers].reverse()) {
+          const row = document.createElement("div");
+          row.className = "track-row";
+          const nameButton = document.createElement("button");
+          nameButton.className = `track-name${selectedId === layer.id ? " selected" : ""}`;
+          nameButton.innerHTML = `<span class="swatch" style="background:${hexColor(layer.colorHex)}"></span>${layer.name}`;
+          nameButton.addEventListener("click", () => {
+            selectedId = layer.id;
+            renderAll();
+          });
+
+          const track = document.createElement("div");
+          track.className = `track${selectedId === layer.id ? " selected" : ""}`;
+          track.style.setProperty("--track-color", hexColor(layer.colorHex));
+          const grid = document.createElement("div");
+          grid.className = "track-grid";
+          for (let i = 0; i < 6; i++) grid.append(document.createElement("i"));
+          track.append(grid);
+          const fill = document.createElement("div");
+          fill.className = "track-fill";
+          fill.style.width = `${Math.max(0, Math.min(1, playhead / duration)) * 100}%`;
+          track.append(fill);
+          for (const key of layer.keyframes) {
+            const dot = document.createElement("i");
+            dot.className = "key-dot";
+            dot.style.left = `${key.time / duration * 100}%`;
+            track.append(dot);
+          }
+          track.addEventListener("click", event => {
+            const bounds = track.getBoundingClientRect();
+            playhead = Math.max(0, Math.min(duration, (event.clientX - bounds.left) / bounds.width * duration));
+            renderAll();
+          });
+
+          const eye = document.createElement("button");
+          eye.className = "eye-button";
+          eye.textContent = layer.visible ? "◉" : "○";
+          eye.setAttribute("aria-label", layer.visible ? `Hide ${layer.name}` : `Show ${layer.name}`);
+          eye.addEventListener("click", () => {
+            layer.visible = !layer.visible;
+            renderAll();
+          });
+          row.append(nameButton, track, eye);
+          tracks.append(row);
+        }
+      }
+
+      function renderProjectPanel() {
+        const list = document.querySelector("#project-layers");
+        list.replaceChildren();
+        for (const layer of [...project.layers].reverse()) {
+          const button = document.createElement("button");
+          button.className = `bin-layer${selectedId === layer.id ? " active" : ""}`;
+          const swatch = document.createElement("i");
+          swatch.style.background = hexColor(layer.colorHex);
+          const label = document.createElement("span");
+          label.textContent = layer.name;
+          button.append(swatch, label);
+          button.addEventListener("click", () => {
+            selectedId = layer.id;
+            renderAll();
+          });
+          list.append(button);
+        }
+      }
+
+      function makeSlider(label, property, min, max, step) {
+        const row = document.createElement("label");
+        row.className = "property-row";
+        const name = document.createElement("span");
+        name.className = "property-label";
+        name.textContent = label;
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = String(min);
+        range.max = String(max);
+        range.step = String(step);
+        range.value = String(transformAt(selectedLayer(), playhead)[property]);
+        const value = document.createElement("span");
+        value.className = "property-value";
+        value.textContent = Number(range.value).toFixed(2);
+        range.addEventListener("input", () => {
+          updateTransform(property, Number(range.value));
+          value.textContent = Number(range.value).toFixed(2);
+          renderPreview();
+          renderTimeline();
+        });
+        row.append(name, range, value);
+        return row;
+      }
+
+      function renderInspector() {
+        inspector.replaceChildren();
+        const layer = selectedLayer();
+        const head = document.createElement("div");
+        head.className = "inspector-head";
+        const title = document.createElement("strong");
+        title.className = "selected-name";
+        title.textContent = layer ? layer.name : "Select a layer";
+        const count = document.createElement("span");
+        count.className = "key-count";
+        count.textContent = layer ? `${layer.keyframes.length} KEYS` : "";
+        const keyButton = document.createElement("button");
+        keyButton.className = "key-toggle";
+        keyButton.textContent = "◇ KEYFRAME";
+        keyButton.disabled = !layer;
+        keyButton.addEventListener("click", toggleKeyframe);
+        head.append(title, count, keyButton);
+        inspector.append(head);
+        if (!layer) {
+          const empty = document.createElement("p");
+          empty.className = "empty";
+          empty.textContent = "Add a layer to start animating.";
+          inspector.append(empty);
+          return;
+        }
+
+        if (layer.kind === "text") {
+          const textInput = document.createElement("input");
+          textInput.className = "text-input";
+          textInput.value = layer.content;
+          textInput.setAttribute("aria-label", "Layer text");
+          textInput.addEventListener("input", () => {
+            layer.content = textInput.value;
+            renderPreview();
+          });
+          inspector.append(textInput);
+        }
+
+        const swatches = document.createElement("div");
+        swatches.className = "swatches";
+        for (const color of colors) {
+          const swatch = document.createElement("button");
+          swatch.className = "color-button";
+          swatch.style.background = hexColor(color);
+          swatch.setAttribute("aria-label", `Set color ${hexColor(color)}`);
+          swatch.addEventListener("click", () => {
+            layer.colorHex = color;
+            renderAll();
+          });
+          swatches.append(swatch);
+        }
+        inspector.append(swatches);
+        const motionLabel = document.createElement("div");
+        motionLabel.className = "control-group";
+        motionLabel.textContent = "TRANSFORM";
+        inspector.append(motionLabel);
+        inspector.append(
+          makeSlider("POSITION X", "x", -1, 1, .01),
+          makeSlider("POSITION Y", "y", -1, 1, .01),
+          makeSlider("SCALE", "scale", .3, 2.5, .01),
+          makeSlider("ROTATION", "rotation", -180, 180, 1)
+        );
+        const effectsLabel = document.createElement("div");
+        effectsLabel.className = "control-group";
+        effectsLabel.textContent = "EFFECTS";
+        inspector.append(
+          effectsLabel,
+          makeSlider("OPACITY", "opacity", 0, 1, .01),
+          makeSlider("BLUR", "blur", 0, 18, .1),
+          makeSlider("GLOW", "glow", 0, 40, 1)
+        );
+      }
+
+      function renderAll() {
+        renderPreview();
+        renderTimeline();
+        renderProjectPanel();
+        renderInspector();
+      }
+
+      function updateTransform(property, value) {
+        const layer = selectedLayer();
+        if (!layer) return;
+        const current = transformAt(layer, playhead);
+        current[property] = value;
+        const key = layer.keyframes.find(frame => Math.abs(frame.time - playhead) < .025);
+        if (key) key.value = current;
+        else if (layer.keyframes.length) layer.keyframes.push({ time: playhead, value: current });
+        else layer.base = current;
+      }
+
+      function toggleKeyframe() {
+        const layer = selectedLayer();
+        if (!layer) return;
+        const index = layer.keyframes.findIndex(frame => Math.abs(frame.time - playhead) < .025);
+        if (index >= 0) layer.keyframes.splice(index, 1);
+        else layer.keyframes.push({ time: playhead, value: transformAt(layer, playhead) });
+        layer.keyframes.sort((a, b) => a.time - b.time);
+        renderAll();
+        showToast(index >= 0 ? "Keyframe removed" : "Keyframe added");
+      }
+
+      function addLayer(kind) {
+        const number = project.layers.filter(layer => layer.kind === kind).length + 1;
+        const layer = {
+          id: `${kind}-${Date.now()}`,
+          name: `${kind === "text" ? "Text" : "Shape"} ${number}`,
+          kind,
+          content: kind === "text" ? "NEW TITLE" : "",
+          colorHex: kind === "text" ? 0xF4EEE5 : 0x73D1C0,
+          visible: true,
+          base: { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, blur: 0, glow: 12 },
+          keyframes: []
+        };
+        project.layers.push(layer);
+        selectedId = layer.id;
+        renderAll();
+        showToast(`${layer.name} added`);
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 1800);
+      }
+
+      function animationFrame(now) {
+        if (!playing) return;
+        const delta = Math.min(.1, Math.max(0, (now - lastFrame) / 1000));
+        lastFrame = now;
+        playhead = (playhead + delta) % duration;
+        renderPreview();
+        renderTimeline();
+        requestAnimationFrame(animationFrame);
+      }
+
+      function exportProject() {
+        const blob = new Blob([JSON.stringify(project, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${project.title.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "motion-project"}.json`;
+        link.click();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        showToast("Editable project JSON exported");
+      }
+
+      const addMenu = document.querySelector("#add-menu");
+      document.querySelector("#add-layer").addEventListener("click", () => {
+        addMenu.hidden = !addMenu.hidden;
+      });
+      addMenu.querySelectorAll("[data-layer-kind]").forEach(button => {
+        button.addEventListener("click", () => {
+          addLayer(button.dataset.layerKind);
+          addMenu.hidden = true;
+        });
+      });
+      document.querySelectorAll("[data-quick-add]").forEach(button => {
+        button.addEventListener("click", () => addLayer(button.dataset.quickAdd));
+      });
+      document.querySelector("#export-project").addEventListener("click", exportProject);
+      document.querySelector("#play").addEventListener("click", event => {
+        playing = !playing;
+        event.currentTarget.textContent = playing ? "Ⅱ" : "▶";
+        event.currentTarget.setAttribute("aria-label", playing ? "Pause preview" : "Play preview");
+        if (playing) {
+          lastFrame = performance.now();
+          requestAnimationFrame(animationFrame);
+        }
+      });
+      playheadInput.addEventListener("input", () => {
+        playhead = Number(playheadInput.value);
+        renderPreview();
+        renderTimeline();
+        timeReadout.textContent = `${playhead.toFixed(2)} s`;
+      });
+      stage.addEventListener("click", event => {
+        if (event.target === stage || event.target.classList.contains("stage-grid")) {
+          selectedId = null;
+          renderAll();
+        }
+      });
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

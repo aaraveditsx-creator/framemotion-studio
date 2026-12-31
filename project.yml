@@ -1,0 +1,29 @@
+name: FrameMotion
+options:
+  bundleIdPrefix: studio.framemotion
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FrameMotion:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.framemotion.app
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+  FrameMotionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: FrameMotion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: studio.framemotion.tests
+        SWIFT_VERSION: "5.0"
